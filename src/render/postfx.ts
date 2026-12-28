@@ -55,7 +55,7 @@ export function createPostFxPipeline(
       const h = Math.max(1, nextHeight);
       composer.setPixelRatio(nextPixelRatio);
       composer.setSize(w, h);
-      bloomPass.resolution.set(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
+      bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
     },
 
     render() {

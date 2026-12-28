@@ -332,6 +332,7 @@ export function createGameRenderer(
   const playerPos = new THREE.Vector3(0, 0, 0);
   const camTarget = new THREE.Vector3(0, 1.4, -6);
   const camPos = new THREE.Vector3(0, 4.4, 7.8);
+  let lastGroundedY = 0;
   let cameraTrauma = 0;
   let elapsedSec = 0;
 
@@ -453,6 +454,7 @@ export function createGameRenderer(
     updateGlowSpritesVisibility();
 
     playerPos.set(meta.spawn.x, meta.spawn.y, meta.spawn.z);
+    lastGroundedY = meta.spawn.y;
     camPos.set(meta.spawn.x, meta.spawn.y + 4.4, meta.spawn.z + 7.8);
     camera.position.copy(camPos);
 
@@ -490,9 +492,13 @@ export function createGameRenderer(
     runner.torsoMat.emissive.setHex(opts.bonked ? 0xef4444 : 0x000000);
     runner.torsoMat.emissiveIntensity = opts.bonked ? 1.2 : 0;
 
-    // Keep Low-tier blob shadow grounded slightly beneath the runner
-    runner.blobShadow.position.y = Math.max(-player.position.y + 0.04, -4.0);
-    const heightScale = Math.max(0.4, 1 - Math.max(0, player.position.y) * 0.14);
+    // Keep Low-tier blob shadow anchored to the player's last-grounded surface Y
+    if (player.grounded) {
+      lastGroundedY = player.position.y;
+    }
+    const heightAboveGround = Math.max(0, player.position.y - lastGroundedY);
+    runner.blobShadow.position.y = Math.max(lastGroundedY - player.position.y + 0.04, -4.0);
+    const heightScale = Math.max(0.4, 1 - heightAboveGround * 0.14);
     runner.blobShadow.scale.set(heightScale, heightScale, 1);
   }
 

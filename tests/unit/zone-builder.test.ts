@@ -60,6 +60,21 @@ describe('buildGreyboxZone', () => {
     expect(built.mirrorQuad).not.toBeNull();
     expect(built.mirrorQuad?.name).toBe('MAT_MALL_MIRROR');
 
+    // Regression: mirrorQuad must stay strictly inside a contiguous solid floor segment (no chasm/tilt overlap)
+    const mirror = built.mirrorQuad!;
+    mirror.geometry.computeBoundingBox();
+    const bbox = mirror.geometry.boundingBox!;
+    const mirrorHalfZ = (bbox.max.y - bbox.min.y) * 0.5;
+    const mirrorMinZ = mirror.position.z - mirrorHalfZ;
+    const mirrorMaxZ = mirror.position.z + mirrorHalfZ;
+    const containingSolidFloor = world.colliders.find(
+      (c) =>
+        c.kind === 'solid' &&
+        c.center.z - c.half.z <= mirrorMinZ &&
+        c.center.z + c.half.z >= mirrorMaxZ,
+    );
+    expect(containingSolidFloor).toBeDefined();
+
     expect(() => built.dispose()).not.toThrow();
   });
 
@@ -74,6 +89,19 @@ describe('buildGreyboxZone', () => {
     expect(world.blastProps.length).toBeGreaterThan(0);
     expect(built.hazardSpawns.length).toBeGreaterThan(0);
     expect(built.mirrorQuad).toBeNull();
+
+    // Regression: elevated checkpoints and FINISH_EXIT gate sit on their supporting floor surfaces
+    const helipad = world.colliders.find((c) => c.id === 'z3_helipad');
+    expect(helipad).toBeDefined();
+    const helipadTopY = helipad!.center.y + helipad!.half.y;
+    const finishGate = built.root.getObjectByName('FINISH_EXIT');
+    expect(finishGate).toBeDefined();
+    expect(finishGate!.position.y).toBeCloseTo(helipadTopY, 3);
+
+    const cp1 = built.root.getObjectByName('CHECKPOINT_z3_1');
+    const cp2 = built.root.getObjectByName('CHECKPOINT_z3_2');
+    expect(cp1?.position.y).toBeCloseTo(0.44, 3);
+    expect(cp2?.position.y).toBeCloseTo(0.84, 3);
 
     expect(() => built.dispose()).not.toThrow();
   });

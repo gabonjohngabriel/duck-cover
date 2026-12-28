@@ -363,12 +363,13 @@ function addExitGate(
   world: PhysicsWorld,
   glowSprites: THREE.Sprite[],
   zPos: number,
+  ySurface: number,
   isFinish: boolean,
   zoneId: 1 | 2 | 3,
 ): void {
   const gateGroup = new THREE.Group();
   gateGroup.name = isFinish ? 'FINISH_EXIT' : 'ZONE_EXIT';
-  gateGroup.position.set(0, 0, zPos);
+  gateGroup.position.set(0, ySurface, zPos);
 
   const pillarGeo = trackGeo(bag, new THREE.BoxGeometry(0.6, 4.4, 0.6));
   const pillarMat = trackMat(
@@ -399,7 +400,7 @@ function addExitGate(
     glowSprites,
     isFinish ? 'finish_exit' : 'zone_exit',
     'EXIT',
-    { x: 0, y: 5.3, z: zPos },
+    { x: 0, y: ySurface + 5.3, z: zPos },
     3.2,
     1.1,
     isFinish ? '#78350f' : '#064e3b',
@@ -411,7 +412,7 @@ function addExitGate(
 
   world.triggers.push({
     id: isFinish ? 'finish_exit' : `zone_exit_${zoneId}`,
-    center: { x: 0, y: 2.2, z: zPos },
+    center: { x: 0, y: ySurface + 2.2, z: zPos },
     half: { x: 3.8, y: 2.6, z: 2.2 },
     kind: isFinish ? 'finish_exit' : 'zone_exit',
     zone: zoneId,
@@ -424,6 +425,7 @@ function addCheckpoint(
   world: PhysicsWorld,
   id: string,
   zPos: number,
+  ySurface: number,
   zoneId: 1 | 2 | 3,
 ): void {
   const mat = trackMat(
@@ -438,12 +440,12 @@ function addCheckpoint(
   const stripGeo = trackGeo(bag, new THREE.BoxGeometry(8.5, 0.08, 0.55));
   const strip = new THREE.Mesh(stripGeo, mat);
   strip.name = `CHECKPOINT_${id}`;
-  strip.position.set(0, 0.04, zPos);
+  strip.position.set(0, ySurface + 0.04, zPos);
   root.add(strip);
 
   world.triggers.push({
     id: `cp_${id}`,
-    center: { x: 0, y: 1.8, z: zPos },
+    center: { x: 0, y: ySurface + 1.8, z: zPos },
     half: { x: 5.5, y: 2.2, z: 1.8 },
     kind: 'checkpoint',
     zone: zoneId,
@@ -635,9 +637,9 @@ function buildZone1Bpo(
     'rgba(34,197,94,0.85)',
   );
 
-  addCheckpoint(bag, root, world, 'z1_1', -62, 1);
-  addCheckpoint(bag, root, world, 'z1_2', -126, 1);
-  addExitGate(bag, root, world, glowSprites, -meta.lengthM + 6, false, 1);
+  addCheckpoint(bag, root, world, 'z1_1', -62, 0, 1);
+  addCheckpoint(bag, root, world, 'z1_2', -126, 0.4, 1);
+  addExitGate(bag, root, world, glowSprites, -meta.lengthM + 6, 0.4, false, 1);
   populateHazardSpawns(hazardSpawns, meta.lengthM, 6.2);
 }
 
@@ -698,8 +700,8 @@ function buildZone2Mall(
   addFloorSegment(bag, root, world, 'z2_spill_2', 1.6, 0.03, -86, -100, 5.6, 0.06, slipMat, 'slip');
   addFloorSegment(bag, root, world, 'z2_spill_3', 0, 0.03, -158, -172, 6.2, 0.06, slipMat, 'slip');
 
-  // Glossy Mall Mirror quad (MAT_MALL_MIRROR) for High-tier Reflector
-  const mirrorGeo = trackGeo(bag, new THREE.PlaneGeometry(12.5, 110));
+  // Glossy Mall Mirror quad (MAT_MALL_MIRROR) constrained to contiguous z2_floor_0 (z = 6..-54)
+  const mirrorGeo = trackGeo(bag, new THREE.PlaneGeometry(12.5, 50));
   const mirrorMat = trackMat(
     bag,
     new THREE.MeshStandardMaterial({
@@ -713,7 +715,7 @@ function buildZone2Mall(
   const mirrorQuad = new THREE.Mesh(mirrorGeo, mirrorMat);
   mirrorQuad.name = 'MAT_MALL_MIRROR';
   mirrorQuad.rotation.x = -Math.PI * 0.5;
-  mirrorQuad.position.set(0, 0.015, -62);
+  mirrorQuad.position.set(0, 0.015, -28);
   root.add(mirrorQuad);
 
   // Food court kiosk obstacles
@@ -797,9 +799,9 @@ function buildZone2Mall(
     'rgba(56,189,248,0.85)',
   );
 
-  addCheckpoint(bag, root, world, 'z2_1', -75, 2);
-  addCheckpoint(bag, root, world, 'z2_2', -148, 2);
-  addExitGate(bag, root, world, glowSprites, -meta.lengthM + 6, false, 2);
+  addCheckpoint(bag, root, world, 'z2_1', -75, 0, 2);
+  addCheckpoint(bag, root, world, 'z2_2', -148, 0, 2);
+  addExitGate(bag, root, world, glowSprites, -meta.lengthM + 6, 0, false, 2);
   populateHazardSpawns(hazardSpawns, meta.lengthM, 7.4);
 
   return mirrorQuad;
@@ -924,9 +926,9 @@ function buildZone3Rooftop(
     addBlastProp(root, world, propMeshes, `z3_cone_${i}`, p, 0.4, coneGeo, coneMat);
   });
 
-  addCheckpoint(bag, root, world, 'z3_1', -56, 3);
-  addCheckpoint(bag, root, world, 'z3_2', -106, 3);
-  addExitGate(bag, root, world, glowSprites, -meta.lengthM + 6, true, 3);
+  addCheckpoint(bag, root, world, 'z3_1', -56, 0.4, 3);
+  addCheckpoint(bag, root, world, 'z3_2', -106, 0.8, 3);
+  addExitGate(bag, root, world, glowSprites, -meta.lengthM + 6, 1.0, true, 3);
   populateHazardSpawns(hazardSpawns, meta.lengthM, 8.2);
 }
 
