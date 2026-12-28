@@ -80,6 +80,7 @@ export class QualityMonitor {
   private readonly onChange?: (tier: QualityTier) => void;
   private warmupFramesSeen = 0;
   private readonly fpsWindow: number[] = [];
+  private autoDowngradeLocked = false;
 
   constructor(initial: QualityTier, onChange?: (tier: QualityTier) => void) {
     this.tier = initial;
@@ -87,8 +88,8 @@ export class QualityMonitor {
   }
 
   recordFrameMs(ms: number): QualityTier {
-    if (this.tier === 'low') {
-      return 'low';
+    if (this.tier === 'low' || this.autoDowngradeLocked) {
+      return this.tier;
     }
     if (!Number.isFinite(ms) || ms < 0) {
       return this.tier;
@@ -108,6 +109,7 @@ export class QualityMonitor {
       this.fpsWindow.length === ROLLING_WINDOW_FRAMES &&
       computeMedian(this.fpsWindow) < DOWNGRADE_FPS_THRESHOLD
     ) {
+      this.autoDowngradeLocked = true;
       this.tier = 'low';
       this.onChange?.('low');
     }
@@ -116,8 +118,11 @@ export class QualityMonitor {
   }
 
   forceTier(tier: QualityTier): void {
-    // Clear stale frame samples so an explicit upgrade is not immediately reverted.
+    // Clear stale frame samples and lock out auto-downgrade on manual HQ override.
     this.fpsWindow.length = 0;
+    if (tier === 'high') {
+      this.autoDowngradeLocked = true;
+    }
     if (this.tier !== tier) {
       this.tier = tier;
       this.onChange?.(tier);

@@ -135,16 +135,18 @@ describe('QualityMonitor', () => {
     expect(monitor.getProfile().tier).toBe('low');
     expect(onChange).toHaveBeenCalledTimes(1);
 
-    // Manual override restores high
+    // Manual override restores high and locks out future auto-downgrades
     monitor.forceTier('high');
     expect(monitor.getProfile()).toEqual(EXPECTED_HIGH_PROFILE);
     expect(onChange).toHaveBeenLastCalledWith('high');
+    const callsAfterManualHigh = onChange.mock.calls.length;
 
-    // Fast frames after forceTier('high') keep it high
-    for (let i = 0; i < 100; i += 1) {
-      expect(monitor.recordFrameMs(16.67)).toBe('high');
+    // Subsequent slow frames after forceTier('high') do NOT auto-downgrade back to low
+    for (let i = 0; i < 150; i += 1) {
+      expect(monitor.recordFrameMs(40)).toBe('high');
     }
     expect(monitor.getProfile().tier).toBe('high');
+    expect(onChange).toHaveBeenCalledTimes(callsAfterManualHigh);
   });
 
   it('uses rolling 90-frame median rather than mean or single-frame spikes', () => {

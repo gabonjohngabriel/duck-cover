@@ -73,11 +73,14 @@ describe('DebrisPool', () => {
     expect(affected).toBe(2);
     expect(nearRight.vel.y).toBeGreaterThan(0);
     expect(nearRight.vel.x).toBeGreaterThan(0);
+    expect(nearRight.isHazard).toBe(false);
     expect(nearFront.vel.y).toBeGreaterThan(0);
     expect(nearFront.vel.z).toBeLessThan(0);
+    expect(nearFront.isHazard).toBe(false);
 
     // Distant item remains untouched
     expect(distant.vel).toEqual({ x: 0, y: 0, z: 0 });
+    expect(distant.isHazard).toBe(true);
   });
 
   it('steps physics with gravity, floor bounce, and lifetime expiration', () => {

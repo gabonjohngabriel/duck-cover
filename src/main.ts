@@ -192,6 +192,15 @@ function bootstrap(): void {
 
   let rendererDisposed = false;
   let contextLost = false;
+  let zoneSwapToken = 0;
+  let activeSwapTimer: ReturnType<typeof setTimeout> | null = null;
+
+  function clearActiveSwapTimer(): void {
+    if (activeSwapTimer !== null) {
+      clearTimeout(activeSwapTimer);
+      activeSwapTimer = null;
+    }
+  }
 
   const qualityMonitor = new QualityMonitor(initialTier, (tier) => {
     renderer.applyQuality(qualityMonitor.getProfile());
@@ -201,6 +210,8 @@ function bootstrap(): void {
 
   const renderer = createGameRenderer(canvas, qualityMonitor, () => {
     contextLost = true;
+    clearActiveSwapTimer();
+    zoneSwapToken += 1;
     loop.setPaused(true);
     loop.reset();
     showWebGLFallback(
@@ -225,16 +236,6 @@ function bootstrap(): void {
   let lastCheckpointId: string | null = null;
   let playTimeSec = 0;
   let visualTimeSec = 0;
-
-  let zoneSwapToken = 0;
-  let activeSwapTimer: ReturnType<typeof setTimeout> | null = null;
-
-  function clearActiveSwapTimer(): void {
-    if (activeSwapTimer !== null) {
-      clearTimeout(activeSwapTimer);
-      activeSwapTimer = null;
-    }
-  }
 
   function resetPlayerToPoint(point: Vec3): void {
     player.position.x = point.x;
@@ -270,6 +271,12 @@ function bootstrap(): void {
 
   function respawnAtCheckpoint(): void {
     const snap = runState.getSnapshot();
+    loadout.dash.activeRemaining = 0;
+    loadout.shockwave.activeRemaining = 0;
+    if (loadout.shield.activeRemaining > 0) {
+      loadout.shield.activeRemaining = 0;
+      loadout.shield.cooldownRemaining = 0;
+    }
     debris.clearWithinRadius(currentCheckpoint, RESPAWN_CLEAR_RADIUS_M);
     resetPlayerToPoint(currentCheckpoint);
     renderer.syncDebris(debris.items);
@@ -470,7 +477,7 @@ function bootstrap(): void {
     });
 
     void Promise.all([assetQueue.ensureReady(nextZone), minDelay]).then(() => {
-      if (rendererDisposed || token !== zoneSwapToken) {
+      if (rendererDisposed || contextLost || token !== zoneSwapToken) {
         return;
       }
       hud.setPhase('zone_swap', {
@@ -809,7 +816,10 @@ function bootstrap(): void {
     lastRafMs = nowMs;
 
     if (!loop.isPaused() && !contextLost && rawMs > 0) {
-      qualityMonitor.recordFrameMs(rawMs);
+      const phase = runState.getSnapshot().phase;
+      if (phase === 'playing' || phase === 'bonk') {
+        qualityMonitor.recordFrameMs(rawMs);
+      }
     }
 
     loop.advance(rawMs / 1000);

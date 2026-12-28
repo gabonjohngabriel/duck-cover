@@ -68,6 +68,11 @@ const HUD_CSS = `
 
 .dcp-top-strip.is-hidden {
   opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.dcp-top-strip.is-hidden .dcp-top-btn {
   pointer-events: none;
 }
 

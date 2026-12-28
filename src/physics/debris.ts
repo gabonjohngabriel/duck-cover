@@ -187,6 +187,8 @@ export class DebrisPool {
       const nx = horizDist > 1e-4 ? dx / horizDist : 0;
       const nz = horizDist > 1e-4 ? dz / horizDist : -1;
 
+      item.isHazard = false;
+
       item.vel.x += nx * impulse;
       item.vel.z += nz * impulse;
       item.vel.y = Math.max(item.vel.y, 0) + Math.max(2.0, impulse * 0.75);

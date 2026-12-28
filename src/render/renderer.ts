@@ -602,6 +602,16 @@ export function createGameRenderer(
   }
 
   function getStats(): { drawCalls: number; triangles: number; tier: QualityTier } {
+    if (postfx && currentProfile.useBloom) {
+      const sceneStats = postfx.getSceneStats();
+      if (sceneStats.drawCalls > 0 || sceneStats.triangles > 0) {
+        return {
+          drawCalls: sceneStats.drawCalls,
+          triangles: sceneStats.triangles,
+          tier: currentProfile.tier,
+        };
+      }
+    }
     return {
       drawCalls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,

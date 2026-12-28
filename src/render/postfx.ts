@@ -1,18 +1,35 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 
 export interface PostFxPipeline {
   resize(width: number, height: number, pixelRatio: number): void;
   render(): void;
+  getSceneStats(): { drawCalls: number; triangles: number };
   dispose(): void;
 }
 
 const BLOOM_STRENGTH = 0.45;
 const BLOOM_RADIUS = 0.35;
 const BLOOM_THRESHOLD = 1.1;
+
+class SceneStatsPass extends Pass {
+  drawCalls = 0;
+  triangles = 0;
+
+  constructor() {
+    super();
+    this.needsSwap = false;
+  }
+
+  override render(renderer: THREE.WebGLRenderer): void {
+    this.drawCalls = renderer.info.render.calls;
+    this.triangles = renderer.info.render.triangles;
+  }
+}
 
 /**
  * Lazy-loaded High-tier post-processing stack: RenderPass + half-resolution
@@ -32,6 +49,7 @@ export function createPostFxPipeline(
   composer.setSize(Math.max(1, width), Math.max(1, height));
 
   const renderPass = new RenderPass(scene, camera);
+  const statsPass = new SceneStatsPass();
   const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5))),
     BLOOM_STRENGTH,
@@ -41,7 +59,9 @@ export function createPostFxPipeline(
   const outputPass = new OutputPass();
 
   composer.addPass(renderPass);
+  composer.addPass(statsPass);
   composer.addPass(bloomPass);
+  bloomPass.setSize(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5)));
   composer.addPass(outputPass);
 
   let disposed = false;
@@ -65,12 +85,20 @@ export function createPostFxPipeline(
       composer.render();
     },
 
+    getSceneStats() {
+      return {
+        drawCalls: statsPass.drawCalls,
+        triangles: statsPass.triangles,
+      };
+    },
+
     dispose() {
       if (disposed) {
         return;
       }
       disposed = true;
       renderPass.dispose();
+      statsPass.dispose();
       bloomPass.dispose();
       outputPass.dispose();
       composer.dispose();
