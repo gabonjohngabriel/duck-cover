@@ -1,0 +1,8 @@
+node_modules/
+dist/
+assets-src/exported/
+playwright-report/
+test-results/
+.superpowers/
+.worktrees/
+*.local
